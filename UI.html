@@ -193,7 +193,14 @@
   @keyframes arcSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
 
   /* ── CENTER: MAIN DISPLAY ── */
-  #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 12px; }
+  #center { 
+    grid-column: 2; 
+    grid-row: 2; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px;
+    min-height: 0; /* Critical for flex scrolling */
+  }
 
   /* ── WAVEFORM ── */
   #waveform-panel { flex: 0 0 auto; }
@@ -213,13 +220,20 @@
   .wave-bar.active { background: var(--arc); box-shadow: 0 0 6px var(--arc); }
 
   /* ── CHAT LOG ── */
-  #chat-panel { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  #chat-panel { 
+    flex: 1; 
+    overflow: hidden; 
+    display: flex; 
+    flex-direction: column;
+    min-height: 0; /* Prevent expansion */
+  }
   #chat-log {
     flex: 1;
     overflow-y: auto;
     font-size: 13px;
     line-height: 1.7;
     padding-right: 4px;
+    scroll-behavior: smooth;
   }
   #chat-log::-webkit-scrollbar { width: 4px; }
   #chat-log::-webkit-scrollbar-track { background: transparent; }
@@ -539,24 +553,38 @@ function initWaveform() {
   }
 }
 
+let waveAnimationFrame = null;
+
 function animateWave(active) {
   waveActive = active;
   if (active) {
-    waveInterval = setInterval(() => {
+    if (waveAnimationFrame) return;
+    const update = () => {
+      if (!waveActive) {
+        cancelAnimationFrame(waveAnimationFrame);
+        waveAnimationFrame = null;
+        resetWave();
+        return;
+      }
       for (let i = 0; i < 60; i++) {
         const bar = document.getElementById(`wb${i}`);
         if (!bar) continue;
-        const h = active ? Math.random() * 50 + 4 : 4;
+        const h = Math.random() * 50 + 4;
         bar.style.height = h + 'px';
-        bar.className = active ? 'wave-bar active' : 'wave-bar';
+        bar.className = 'wave-bar active';
       }
-    }, 80);
+      waveAnimationFrame = requestAnimationFrame(update);
+    };
+    waveAnimationFrame = requestAnimationFrame(update);
   } else {
-    clearInterval(waveInterval);
-    for (let i = 0; i < 60; i++) {
-      const bar = document.getElementById(`wb${i}`);
-      if (bar) { bar.style.height = '4px'; bar.className = 'wave-bar'; }
-    }
+    waveActive = false;
+  }
+}
+
+function resetWave() {
+  for (let i = 0; i < 60; i++) {
+    const bar = document.getElementById(`wb${i}`);
+    if (bar) { bar.style.height = '4px'; bar.className = 'wave-bar'; }
   }
 }
 
@@ -827,7 +855,20 @@ function bootSequence() {
   setTimeout(() => checkOllama(), 1200);
 }
 
-// ══════════════════════════════════════════════
+// ── INIT ──
+window.onload = () => {
+  initWaveform();
+  updateClock();
+  bootSequence();
+  
+  setInterval(updateClock, 1000);
+  setInterval(updateUptime, 1000);
+  setInterval(fetchSystemStats, 3000); // Optimized interval
+  setInterval(checkOllama, 10000);
+};
+</script>
+</body>
+</html>
 // START
 // ══════════════════════════════════════════════
 initWaveform();
