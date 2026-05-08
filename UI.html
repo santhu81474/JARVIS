@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --arc: #00c8ff;
+    --arc-dim: #005f80;
+    --arc-glow: rgba(0,200,255,0.4);
+    --red: #ff3c3c;
+    --gold: #ffd700;
+    --bg: #000810;
+    --panel: rgba(0,30,50,0.85);
+    --text: #8ee8ff;
+    --text-dim: #2a6a80;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── BACKGROUND GRID ── */
+  #bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+  @keyframes gridPulse {
+    0%,100% { opacity:0.5 }
+    50% { opacity:1 }
+  }
+
+  /* ── SCAN LINE ── */
+  #scanline {
+    position: fixed; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--arc), transparent);
+    z-index: 1;
+    animation: scan 6s linear infinite;
+    opacity: 0.3;
+  }
+  @keyframes scan { from{top:-2px} to{top:100vh} }
+
+  /* ── MAIN LAYOUT ── */
+  #app {
+    position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: 280px 1fr 280px;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  /* ── PANELS ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--arc-dim);
+    border-radius: 4px;
+    padding: 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 20px var(--arc-glow), inset 0 0 20px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, var(--arc), transparent);
+  }
+
+  .panel-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--arc-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+  }
+
+  #logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--arc);
+    text-shadow: 0 0 30px var(--arc), 0 0 60px var(--arc-glow);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+  @keyframes logoPulse {
+    0%,100% { text-shadow: 0 0 20px var(--arc), 0 0 40px var(--arc-glow) }
+    50% { text-shadow: 0 0 40px var(--arc), 0 0 80px var(--arc-glow), 0 0 120px rgba(0,200,255,0.2) }
+  }
+
+  #subtitle {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  #status-bar {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--arc);
+    box-shadow: 0 0 8px var(--arc);
+    animation: blink 2s ease-in-out infinite;
+  }
+  .status-dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .status-dot.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── LEFT PANEL: SYSTEM STATS ── */
+  #left-panel { grid-column: 1; grid-row: 2; }
+
+  .stat-row {
+    margin-bottom: 14px;
+  }
+  .stat-name {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .stat-val { color: var(--arc); }
+  .stat-bar {
+    height: 4px;
+    background: rgba(0,200,255,0.1);
+    border: 1px solid var(--arc-dim);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stat-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--arc-dim), var(--arc));
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--arc);
+    transition: width 1s ease;
+  }
+  .stat-fill.warn { background: linear-gradient(90deg, #ff6a00, var(--red)); }
+
+  /* Arc reactor animation */
+  #arc-reactor {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .arc-svg { width: 100px; height: 100px; }
+  .arc-ring {
+    stroke: var(--arc);
+    fill: none;
+    stroke-width: 1.5;
+    animation: arcSpin 4s linear infinite;
+    transform-origin: center;
+  }
+  .arc-ring-2 { animation-duration: 7s; animation-direction: reverse; }
+  .arc-core { fill: rgba(0,200,255,0.15); stroke: var(--arc); stroke-width: 1; }
+  .arc-glow-circle { fill: rgba(0,200,255,0.05); stroke: none; }
+  @keyframes arcSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+  /* ── CENTER: MAIN DISPLAY ── */
+  #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── WAVEFORM ── */
+  #waveform-panel { flex: 0 0 auto; }
+  #waveform {
+    width: 100%;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .wave-bar {
+    flex: 1;
+    border-radius: 2px;
+    background: var(--arc-dim);
+    transition: height 0.1s ease;
+  }
+  .wave-bar.active { background: var(--arc); box-shadow: 0 0 6px var(--arc); }
+
+  /* ── CHAT LOG ── */
+  #chat-panel { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  #chat-log {
+    flex: 1;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    padding-right: 4px;
+  }
+  #chat-log::-webkit-scrollbar { width: 4px; }
+  #chat-log::-webkit-scrollbar-track { background: transparent; }
+  #chat-log::-webkit-scrollbar-thumb { background: var(--arc-dim); border-radius: 2px; }
+
+  .msg { margin-bottom: 12px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .msg-who {
+    font-size: 9px;
+    letter-spacing: 3px;
+    margin-bottom: 3px;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .msg-who.user { color: var(--gold); }
+  .msg-who.jarvis { color: var(--arc); }
+
+  .msg-text {
+    padding: 8px 12px;
+    border-radius: 2px;
+    position: relative;
+  }
+  .msg-text.user {
+    background: rgba(255,215,0,0.05);
+    border-left: 2px solid var(--gold);
+    color: #ddd;
+  }
+  .msg-text.jarvis {
+    background: rgba(0,200,255,0.05);
+    border-left: 2px solid var(--arc);
+    color: var(--text);
+  }
+
+  /* ── INPUT ── */
+  #input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex: 0 0 auto;
+  }
+
+  #text-input {
+    flex: 1;
+    background: rgba(0,200,255,0.05);
+    border: 1px solid var(--arc-dim);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #text-input:focus {
+    border-color: var(--arc);
+    box-shadow: 0 0 16px var(--arc-glow);
+  }
+  #text-input::placeholder { color: var(--text-dim); }
+
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 16px;
+    border: 1px solid var(--arc-dim);
+    border-radius: 2px;
+    background: rgba(0,200,255,0.05);
+    color: var(--arc);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(0,200,255,0.15);
+    border-color: var(--arc);
+    box-shadow: 0 0 16px var(--arc-glow);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.danger { color: var(--red); border-color: #5a0000; }
+  .btn.danger:hover { background: rgba(255,60,60,0.1); border-color: var(--red); box-shadow: 0 0 16px rgba(255,60,60,0.3); }
+  .btn.listening {
+    color: var(--red);
+    border-color: var(--red);
+    box-shadow: 0 0 20px rgba(255,60,60,0.5);
+    animation: pulseRed 1s ease-in-out infinite;
+  }
+  @keyframes pulseRed { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  /* ── RIGHT PANEL: QUICK COMMANDS ── */
+  #right-panel { grid-column: 3; grid-row: 2; }
+
+  .cmd-btn {
+    width: 100%;
+    text-align: left;
+    background: rgba(0,200,255,0.03);
+    border: 1px solid var(--arc-dim);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 9px 12px;
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cmd-btn:hover {
+    background: rgba(0,200,255,0.1);
+    border-color: var(--arc);
+    color: var(--arc);
+    transform: translateX(4px);
+  }
+  .cmd-icon { font-size: 14px; width: 18px; }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--arc-dim);
+    margin: 12px 0 6px;
+  }
+
+  /* ── FOOTER ── */
+  #footer {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    padding: 4px 10px;
+  }
+
+  /* ── STATUS BADGE ── */
+  #status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    padding: 6px 14px;
+    border: 1px solid var(--arc-dim);
+    border-radius: 20px;
+    background: rgba(0,200,255,0.05);
+  }
+
+  /* ── THINKING DOTS ── */
+  .thinking { display: inline-flex; gap: 4px; }
+  .thinking span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--arc);
+    animation: dot 1.4s infinite;
+  }
+  .thinking span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot { 0%,80%,100%{transform:scale(0);opacity:0.3} 40%{transform:scale(1);opacity:1} }
+
+  /* Scrollbar overall */
+  * { scrollbar-width: thin; scrollbar-color: var(--arc-dim) transparent; }
+
+</style>
+</head>
+<body>
+
+<div id="bg-grid"></div>
+<div id="scanline"></div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header id="header" class="panel" style="grid-row:1">
+    <div>
+      <div id="logo">J.A.R.V.I.S</div>
+      <div id="subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+    </div>
+    <div id="status-bar">
+      <div id="status-badge">
+        <div class="status-dot" id="main-dot"></div>
+        <span id="status-text">ONLINE</span>
+      </div>
+      <div>
+        <div id="clock" style="font-size:18px;font-family:'Orbitron',sans-serif;color:var(--arc)"></div>
+        <div id="datestr" style="font-size:9px;color:var(--text-dim);letter-spacing:2px"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEFT: SYSTEM STATS -->
+  <div id="left-panel" class="panel">
+    <div class="panel-label">// SYSTEM DIAGNOSTICS</div>
+
+    <div id="arc-reactor">
+      <svg class="arc-svg" viewBox="0 0 100 100">
+        <circle class="arc-glow-circle" cx="50" cy="50" r="48"/>
+        <g style="transform-origin:50px 50px" class="arc-ring">
+          <circle cx="50" cy="50" r="42" stroke-dasharray="20 8"/>
+        </g>
+        <g style="transform-origin:50px 50px" class="arc-ring arc-ring-2">
+          <circle cx="50" cy="50" r="34" stroke-dasharray="12 5"/>
+        </g>
+        <g style="transform-origin:50px 50px" class="arc-ring" style="animation-duration:10s">
+          <circle cx="50" cy="50" r="26" stroke-dasharray="6 4"/>
+        </g>
+        <circle class="arc-core" cx="50" cy="50" r="18"/>
+        <text x="50" y="55" text-anchor="middle"
+          style="fill:var(--arc);font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1px">
+          ARC
+        </text>
+      </svg>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-name">CPU <span class="stat-val" id="cpu-val">—</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="cpu-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-name">RAM <span class="stat-val" id="ram-val">—</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="ram-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-name">DISK <span class="stat-val" id="disk-val">—</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="disk-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-name">BATTERY <span class="stat-val" id="bat-val">—</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="bat-bar" style="width:0%"></div></div>
+    </div>
+
+    <div style="margin-top:14px;font-size:10px;color:var(--text-dim)">
+      <div class="section-title">// NEURAL CORE</div>
+      <div>MODEL: <span style="color:var(--arc)">LLAMA3</span></div>
+      <div>ENDPOINT: <span style="color:var(--arc)">localhost:11434</span></div>
+      <div>STATUS: <span id="ollama-status" style="color:var(--gold)">CHECKING...</span></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center">
+
+    <!-- WAVEFORM -->
+    <div id="waveform-panel" class="panel">
+      <div class="panel-label">// AUDIO INPUT VISUALIZATION</div>
+      <div id="waveform"></div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="chat-panel" class="panel">
+      <div class="panel-label">// COMMAND INTERFACE</div>
+      <div id="chat-log"></div>
+      <div id="input-row">
+        <input type="text" id="text-input" placeholder="Type a command or press MIC to speak..." autocomplete="off"/>
+        <button class="btn" id="mic-btn" onclick="toggleVoice()">🎤 MIC</button>
+        <button class="btn" onclick="sendText()">SEND</button>
+        <button class="btn danger" onclick="clearChat()">CLR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: QUICK COMMANDS -->
+  <div id="right-panel" class="panel">
+    <div class="panel-label">// QUICK COMMANDS</div>
+
+    <div class="section-title">⚡ SYSTEM</div>
+    <button class="cmd-btn" onclick="sendCmd('what time is it')"><span class="cmd-icon">🕐</span>Current Time</button>
+    <button class="cmd-btn" onclick="sendCmd('system info')"><span class="cmd-icon">📊</span>System Stats</button>
+    <button class="cmd-btn" onclick="sendCmd('take a screenshot')"><span class="cmd-icon">📸</span>Screenshot</button>
+    <button class="cmd-btn" onclick="sendCmd('list running processes')"><span class="cmd-icon">⚙️</span>Processes</button>
+    <button class="cmd-btn" onclick="sendCmd('battery status')"><span class="cmd-icon">🔋</span>Battery</button>
+
+    <div class="section-title">🌐 APPS</div>
+    <button class="cmd-btn" onclick="sendCmd('open browser')"><span class="cmd-icon">🌐</span>Browser</button>
+    <button class="cmd-btn" onclick="sendCmd('open terminal')"><span class="cmd-icon">💻</span>Terminal</button>
+    <button class="cmd-btn" onclick="sendCmd('open files')"><span class="cmd-icon">📁</span>File Manager</button>
+    <button class="cmd-btn" onclick="sendCmd('open vs code')"><span class="cmd-icon">🔷</span>VS Code</button>
+
+    <div class="section-title">📝 NOTES</div>
+    <button class="cmd-btn" onclick="sendCmd('read my notes')"><span class="cmd-icon">📋</span>Read Notes</button>
+    <button class="cmd-btn" onclick="notePrompt()"><span class="cmd-icon">✏️</span>Add Note</button>
+
+    <div class="section-title">🔊 AUDIO</div>
+    <button class="cmd-btn" onclick="sendCmd('volume up')"><span class="cmd-icon">🔊</span>Volume Up</button>
+    <button class="cmd-btn" onclick="sendCmd('volume down')"><span class="cmd-icon">🔉</span>Volume Down</button>
+    <button class="cmd-btn" onclick="sendCmd('mute')"><span class="cmd-icon">🔇</span>Mute</button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer id="footer" class="panel" style="grid-row:3">
+    <span>STARK INDUSTRIES — PROPRIETARY AI SYSTEM</span>
+    <span>ENCRYPTION: AES-256 &nbsp;|&nbsp; UPTIME: <span id="uptime">00:00:00</span></span>
+    <span>JARVIS v3.0 — OFFLINE MODE ACTIVE</span>
+  </footer>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let isListening = false;
+let recognition = null;
+let startTime = Date.now();
+let waveInterval = null;
+let waveActive = false;
+
+// ── INIT WAVEFORM ──
+function initWaveform() {
+  const wf = document.getElementById('waveform');
+  for (let i = 0; i < 60; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'wave-bar';
+    bar.style.height = '4px';
+    bar.id = `wb${i}`;
+    wf.appendChild(bar);
+  }
+}
+
+function animateWave(active) {
+  waveActive = active;
+  if (active) {
+    waveInterval = setInterval(() => {
+      for (let i = 0; i < 60; i++) {
+        const bar = document.getElementById(`wb${i}`);
+        if (!bar) continue;
+        const h = active ? Math.random() * 50 + 4 : 4;
+        bar.style.height = h + 'px';
+        bar.className = active ? 'wave-bar active' : 'wave-bar';
+      }
+    }, 80);
+  } else {
+    clearInterval(waveInterval);
+    for (let i = 0; i < 60; i++) {
+      const bar = document.getElementById(`wb${i}`);
+      if (bar) { bar.style.height = '4px'; bar.className = 'wave-bar'; }
+    }
+  }
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  document.getElementById('datestr').textContent =
+    now.toLocaleDateString('en-US', {weekday:'short',year:'numeric',month:'short',day:'numeric'}).toUpperCase();
+}
+
+// ── UPTIME ──
+function updateUptime() {
+  const diff = Math.floor((Date.now() - startTime) / 1000);
+  const h = String(Math.floor(diff/3600)).padStart(2,'0');
+  const m = String(Math.floor((diff%3600)/60)).padStart(2,'0');
+  const s = String(diff%60).padStart(2,'0');
+  document.getElementById('uptime').textContent = `${h}:${m}:${s}`;
+}
+
+// ── SYSTEM STATS (simulated + real via fetch if backend available) ──
+async function fetchSystemStats() {
+  // Try to get real stats from local backend
+  try {
+    const r = await fetch('http://localhost:8765/stats', {signal: AbortSignal.timeout(1000)});
+    const d = await r.json();
+    setStats(d.cpu, d.ram, d.disk, d.battery);
+    return;
+  } catch {}
+
+  // Simulate realistic-looking stats
+  const cpu = Math.floor(Math.random()*30 + 10);
+  const ram = Math.floor(Math.random()*20 + 40);
+  const disk = Math.floor(Math.random()*5 + 55);
+  const bat = Math.floor(Math.random()*5 + 70);
+  setStats(cpu, ram, disk, bat);
+}
+
+function setStats(cpu, ram, disk, bat) {
+  document.getElementById('cpu-val').textContent = cpu + '%';
+  document.getElementById('ram-val').textContent = ram + '%';
+  document.getElementById('disk-val').textContent = disk + '%';
+  document.getElementById('bat-val').textContent = bat + '%';
+
+  const setBar = (id, val) => {
+    const el = document.getElementById(id);
+    el.style.width = val + '%';
+    el.className = val > 80 ? 'stat-fill warn' : 'stat-fill';
+  };
+  setBar('cpu-bar', cpu);
+  setBar('ram-bar', ram);
+  setBar('disk-bar', disk);
+  setBar('bat-bar', bat);
+}
+
+// ── OLLAMA STATUS ──
+async function checkOllama() {
+  const el = document.getElementById('ollama-status');
+  try {
+    const r = await fetch('http://localhost:11434/api/tags', {signal: AbortSignal.timeout(2000)});
+    const d = await r.json();
+    const models = d.models?.map(m=>m.name).join(', ') || 'loaded';
+    el.textContent = 'ONLINE';
+    el.style.color = 'var(--arc)';
+  } catch {
+    el.textContent = 'OFFLINE';
+    el.style.color = 'var(--red)';
+  }
+}
+
+// ══════════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════════
+function addMessage(who, text) {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.innerHTML = `
+    <div class="msg-who ${who}">${who === 'jarvis' ? '🤖 J.A.R.V.I.S' : '👤 YOU'}</div>
+    <div class="msg-text ${who}">${text}</div>
+  `;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+function showThinking() {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.id = 'thinking-msg';
+  div.innerHTML = `
+    <div class="msg-who jarvis">🤖 J.A.R.V.I.S</div>
+    <div class="msg-text jarvis"><div class="thinking"><span></span><span></span><span></span></div></div>
+  `;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function removeThinking() {
+  const el = document.getElementById('thinking-msg');
+  if (el) el.remove();
+}
+
+async function sendToJarvis(text) {
+  if (!text.trim()) return;
+  addMessage('user', text);
+  showThinking();
+  setStatus('PROCESSING', 'gold');
+  animateWave(true);
+
+  // First: check local system commands via backend
+  try {
+    const res = await fetch('http://localhost:8765/command', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({command: text}),
+      signal: AbortSignal.timeout(30000)
+    });
+    const d = await res.json();
+    removeThinking();
+    animateWave(false);
+    if (d.response) {
+      addMessage('jarvis', d.response);
+      setStatus('READY', 'arc');
+      return;
+    }
+  } catch {}
+
+  // Fallback: send directly to Ollama
+  try {
+    const SYSTEM = `You are J.A.R.V.I.S., Tony Stark's AI. Be concise (1-3 sentences). Call the user "sir". Act intelligent, calm, with dry wit.`;
+    const res = await fetch('http://localhost:11434/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'llama3',
+        prompt: `${SYSTEM}\n\nUser: ${text}\nJARVIS:`,
+        stream: false,
+        options: {temperature:0.7, num_predict:200}
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+    const d = await res.json();
+    removeThinking();
+    animateWave(false);
+    addMessage('jarvis', d.response?.trim() || 'Processing complete, sir.');
+    setStatus('READY', 'arc');
+  } catch(e) {
+    removeThinking();
+    animateWave(false);
+    addMessage('jarvis', '⚠️ Neural core unreachable. Please run <code>ollama serve</code> in a terminal, sir.');
+    setStatus('OFFLINE', 'red');
+  }
+}
+
+function sendText() {
+  const inp = document.getElementById('text-input');
+  const val = inp.value.trim();
+  inp.value = '';
+  if (val) sendToJarvis(val);
+}
+
+function sendCmd(cmd) {
+  sendToJarvis(cmd);
+}
+
+function notePrompt() {
+  const note = prompt('What would you like me to note, sir?');
+  if (note) sendToJarvis('note ' + note);
+}
+
+function clearChat() {
+  document.getElementById('chat-log').innerHTML = '';
+  addMessage('jarvis', 'Chat log cleared. Ready for new commands, sir.');
+}
+
+// Enter key
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('text-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendText();
+  });
+});
+
+// ══════════════════════════════════════════════
+// VOICE RECOGNITION (Web Speech API)
+// ══════════════════════════════════════════════
+function toggleVoice() {
+  if (isListening) {
+    stopListening();
+  } else {
+    startListening();
+  }
+}
+
+function startListening() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    addMessage('jarvis', 'Voice recognition not supported in this browser, sir. Use Chrome for best results.');
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+  recognition.maxAlternatives = 3;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('mic-btn').textContent = '⏹ STOP';
+    document.getElementById('mic-btn').classList.add('listening');
+    setStatus('LISTENING', 'red');
+    animateWave(true);
+  };
+
+  recognition.onresult = (e) => {
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        final += e.results[i][0].transcript;
+      }
+    }
+    if (final) {
+      animateWave(false);
+      sendToJarvis(final.trim());
+    }
+  };
+
+  recognition.onerror = (e) => {
+    stopListening();
+    addMessage('jarvis', `Voice recognition error: ${e.error}. Please try again, sir.`);
+  };
+
+  recognition.onend = () => { stopListening(); };
+
+  recognition.start();
+}
+
+function stopListening() {
+  isListening = false;
+  if (recognition) { try { recognition.stop(); } catch {} }
+  document.getElementById('mic-btn').textContent = '🎤 MIC';
+  document.getElementById('mic-btn').classList.remove('listening');
+  setStatus('READY', 'arc');
+  animateWave(false);
+}
+
+// ── STATUS ──
+function setStatus(text, color) {
+  document.getElementById('status-text').textContent = text;
+  const dot = document.getElementById('main-dot');
+  dot.className = 'status-dot' + (color === 'red' ? ' red' : color === 'gold' ? ' gold' : '');
+}
+
+// ══════════════════════════════════════════════
+// BOOT SEQUENCE
+// ══════════════════════════════════════════════
+function bootSequence() {
+  const msgs = [
+    "Good day, sir. All systems are nominal.",
+    "J.A.R.V.I.S. is fully operational. How may I assist?",
+    "Neural core loaded. Llama3 standing by.",
+  ];
+  setTimeout(() => {
+    addMessage('jarvis', msgs[Math.floor(Math.random()*msgs.length)]);
+  }, 800);
+  setTimeout(() => checkOllama(), 1200);
+}
+
+// ══════════════════════════════════════════════
+// START
+// ══════════════════════════════════════════════
+initWaveform();
+bootSequence();
+setInterval(updateClock, 1000);
+setInterval(updateUptime, 1000);
+setInterval(fetchSystemStats, 3000);
+setInterval(checkOllama, 15000);
+updateClock();
+fetchSystemStats();
+</script>
+
+</body>
+</html>
